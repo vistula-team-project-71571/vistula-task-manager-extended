@@ -26,17 +26,35 @@ async function request(path, options = {}) {
       apikey: config.value.supabasePublishableKey,
       Authorization: `Bearer ${config.value.supabasePublishableKey}`,
       "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
+
+
+async function request(path, options = {}) {
+  const response = await fetch(
+    `${config.value.supabaseUrl}/rest/v1/${path}`,
+    {
+      ...options,
+      headers: {
+        apikey: config.value.supabasePublishableKey,
+        Authorization: `Bearer ${config.value.supabasePublishableKey}`,
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    }
+  );
 
   if (!response.ok) {
     const details = await response.text();
     throw new Error(details || `Request failed: ${response.status}`);
   }
 
-  if (response.status === 204) return null;
-  return response.json();
+  const responseText = await response.text();
+
+  // Supabase may return an empty body for successful writes.
+  if (!responseText) return null;
+
+  return JSON.parse(responseText);
+}
+
 }
 
 async function loadCategories() {
