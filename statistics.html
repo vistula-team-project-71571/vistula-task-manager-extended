@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Statistics</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        background: #f4f6fa;
+        color: #202532;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        max-width: 850px;
+        margin: auto;
+      }
+      header,
+      section {
+        background: white;
+        border: 1px solid #e3e7ef;
+        border-radius: 14px;
+        padding: 22px;
+        margin-bottom: 18px;
+      }
+      h1 {
+        margin: 0 0 8px;
+      }
+      .muted {
+        color: #64748b;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .metric {
+        padding: 18px;
+        background: #f4f6fa;
+        border-radius: 10px;
+      }
+      .metric strong {
+        display: block;
+        font-size: 2rem;
+      }
+      .metric span {
+        color: #64748b;
+        font-size: 0.9rem;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 11px 16px;
+        background: #3156b5;
+        color: white;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      a {
+        color: #3156b5;
+      }
+      li {
+        padding: 6px 0;
+      }
+      #message {
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="muted">VISTULA UNIVERSITY · STUDENT ID: 71571</p>
+        <h1>Task Statistics</h1>
+        <p class="muted">Live statistics retrieved from Supabase.</p>
+        <p><a href="./">Back to Task Manager</a></p>
+        <button id="refresh-button">Refresh Statistics</button>
+        <p id="message" role="status"></p>
+      </header>
+
+      <section>
+        <h2>Overview</h2>
+        <div class="metrics">
+          <div class="metric">
+            <strong id="total-tasks">—</strong>
+            <span>Total tasks</span>
+          </div>
+          <div class="metric">
+            <strong id="completed-tasks">—</strong>
+            <span>Completed tasks</span>
+          </div>
+          <div class="metric">
+            <strong id="incomplete-tasks">—</strong>
+            <span>Incomplete tasks</span>
+          </div>
+          <div class="metric">
+            <strong id="completion-rate">—</strong>
+            <span>Completion rate</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Tasks by category</h2>
+        <ul id="category-statistics">
+          <li>Loading…</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+            const message = document.getElementById("message");
+
+            async function loadStatistics() {
+              const button = document.getElementById("refresh-button");
+              button.disabled = true;
+              message.textContent = "Loading statistics…";
+
+              try {
+                const configResponse = await fetch("./config.json");
+                if (!configResponse.ok) throw new Error("Could not load config.json");
+
+                const config = await configResponse.json();
+
+                const headers = {
+                  apikey: config.supabasePublishableKey,
+      Authorization: `Bearer ${config.supabasePublishableKey}`,`,
+                };
+
+                const apiUrl = `${config.supabaseUrl}/rest/v1`;
+
+                const [tasksResponse, categoriesResponse] = await Promise.all([
+                  fetch(`${apiUrl}/tasks?select=id,completed,category_id`, {
+                    headers,
+                  }),
+                  fetch(`${apiUrl}/categories?select=id,name&order=name.asc`, {
+                    headers,
+                  }),
+                ]);
+
+                if (!tasksResponse.ok) throw new Error(await tasksResponse.text());
+                if (!categoriesResponse.ok)
+                  throw new Error(await categoriesResponse.text());
+
+                const tasks = await tasksResponse.json();
+                const categories = await categoriesResponse.json();
+
+                const total = tasks.length;
+                const completed = tasks.filter((task) => task.completed).length;
+                const incomplete = total - completed;
+                const percentage =
+                  total === 0 ? 0 : Math.round((completed / total) * 100);
+
+                document.getElementById("total-tasks").textContent = total;
+                document.getElementById("completed-tasks").textContent = completed;
+                document.getElementById("incomplete-tasks").textContent = incomplete;
+                document.getElementById("completion-rate").textContent =
+                  `${percentage}%`;
+
+                const list = document.getElementById("category-statistics");
+                list.replaceChildren();
+
+                categories.forEach((category) => {
+                  const count = tasks.filter(
+                    (task) => task.category_id === category.id,
+                  ).length;
+
+                  const item = document.createElement("li");
+                  item.textContent = `${category.name}: ${count} task(s)`;
+                  list.appendChild(item);
+                });
+
+                if (categories.length === 0) {
+                  const item = document.createElement("li");
+                  item.textContent = "No categories found.";
+                  list.appendChild(item);
+                }
+
+                message.textContent = `Updated successfully at ${new Date().toLocaleTimeString()}.`;
+              } catch (error) {
+                message.textContent = `Could not load statistics: ${error.message}`;
+              } finally {
+                button.disabled = false;
+              }
+            }
+
+            document
+              .getElementById("refresh-button")
+              .addEventListener("click", loadStatistics);
+
+            loadStatistics();
+    </script>
+  </body>
+</html>
