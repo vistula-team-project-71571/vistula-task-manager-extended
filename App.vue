@@ -26,21 +26,9 @@ async function request(path, options = {}) {
       apikey: config.value.supabasePublishableKey,
       Authorization: `Bearer ${config.value.supabasePublishableKey}`,
       "Content-Type": "application/json",
-
-
-async function request(path, options = {}) {
-  const response = await fetch(
-    `${config.value.supabaseUrl}/rest/v1/${path}`,
-    {
-      ...options,
-      headers: {
-        apikey: config.value.supabasePublishableKey,
-        Authorization: `Bearer ${config.value.supabasePublishableKey}`,
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-    }
-  );
+      ...options.headers,
+    },
+  });
 
   if (!response.ok) {
     const details = await response.text();
@@ -53,8 +41,6 @@ async function request(path, options = {}) {
   if (!responseText) return null;
 
   return JSON.parse(responseText);
-}
-
 }
 
 async function loadCategories() {

@@ -113,86 +113,86 @@
     </main>
 
     <script>
-            const message = document.getElementById("message");
+      const message = document.getElementById("message");
 
-            async function loadStatistics() {
-              const button = document.getElementById("refresh-button");
-              button.disabled = true;
-              message.textContent = "Loading statistics…";
+      async function loadStatistics() {
+        const button = document.getElementById("refresh-button");
+        button.disabled = true;
+        message.textContent = "Loading statistics…";
 
-              try {
-                const configResponse = await fetch("./config.json");
-                if (!configResponse.ok) throw new Error("Could not load config.json");
+        try {
+          const configResponse = await fetch("./config.json");
+          if (!configResponse.ok) throw new Error("Could not load config.json");
 
-                const config = await configResponse.json();
+          const config = await configResponse.json();
 
-                const headers = {
-                  apikey: config.supabasePublishableKey,
-      Authorization: `Bearer ${config.supabasePublishableKey}`,`,
-                };
+          const headers = {
+            apikey: config.supabasePublishableKey,
+            Authorization: `Bearer ${config.supabasePublishableKey}`,
+          };
 
-                const apiUrl = `${config.supabaseUrl}/rest/v1`;
+          const apiUrl = `${config.supabaseUrl}/rest/v1`;
 
-                const [tasksResponse, categoriesResponse] = await Promise.all([
-                  fetch(`${apiUrl}/tasks?select=id,completed,category_id`, {
-                    headers,
-                  }),
-                  fetch(`${apiUrl}/categories?select=id,name&order=name.asc`, {
-                    headers,
-                  }),
-                ]);
+          const [tasksResponse, categoriesResponse] = await Promise.all([
+            fetch(`${apiUrl}/tasks?select=id,completed,category_id`, {
+              headers,
+            }),
+            fetch(`${apiUrl}/categories?select=id,name&order=name.asc`, {
+              headers,
+            }),
+          ]);
 
-                if (!tasksResponse.ok) throw new Error(await tasksResponse.text());
-                if (!categoriesResponse.ok)
-                  throw new Error(await categoriesResponse.text());
+          if (!tasksResponse.ok) throw new Error(await tasksResponse.text());
+          if (!categoriesResponse.ok)
+            throw new Error(await categoriesResponse.text());
 
-                const tasks = await tasksResponse.json();
-                const categories = await categoriesResponse.json();
+          const tasks = await tasksResponse.json();
+          const categories = await categoriesResponse.json();
 
-                const total = tasks.length;
-                const completed = tasks.filter((task) => task.completed).length;
-                const incomplete = total - completed;
-                const percentage =
-                  total === 0 ? 0 : Math.round((completed / total) * 100);
+          const total = tasks.length;
+          const completed = tasks.filter((task) => task.completed).length;
+          const incomplete = total - completed;
+          const percentage =
+            total === 0 ? 0 : Math.round((completed / total) * 100);
 
-                document.getElementById("total-tasks").textContent = total;
-                document.getElementById("completed-tasks").textContent = completed;
-                document.getElementById("incomplete-tasks").textContent = incomplete;
-                document.getElementById("completion-rate").textContent =
-                  `${percentage}%`;
+          document.getElementById("total-tasks").textContent = total;
+          document.getElementById("completed-tasks").textContent = completed;
+          document.getElementById("incomplete-tasks").textContent = incomplete;
+          document.getElementById("completion-rate").textContent =
+            `${percentage}%`;
 
-                const list = document.getElementById("category-statistics");
-                list.replaceChildren();
+          const list = document.getElementById("category-statistics");
+          list.replaceChildren();
 
-                categories.forEach((category) => {
-                  const count = tasks.filter(
-                    (task) => task.category_id === category.id,
-                  ).length;
+          categories.forEach((category) => {
+            const count = tasks.filter(
+              (task) => task.category_id === category.id,
+            ).length;
 
-                  const item = document.createElement("li");
-                  item.textContent = `${category.name}: ${count} task(s)`;
-                  list.appendChild(item);
-                });
+            const item = document.createElement("li");
+            item.textContent = `${category.name}: ${count} task(s)`;
+            list.appendChild(item);
+          });
 
-                if (categories.length === 0) {
-                  const item = document.createElement("li");
-                  item.textContent = "No categories found.";
-                  list.appendChild(item);
-                }
+          if (categories.length === 0) {
+            const item = document.createElement("li");
+            item.textContent = "No categories found.";
+            list.appendChild(item);
+          }
 
-                message.textContent = `Updated successfully at ${new Date().toLocaleTimeString()}.`;
-              } catch (error) {
-                message.textContent = `Could not load statistics: ${error.message}`;
-              } finally {
-                button.disabled = false;
-              }
-            }
+          message.textContent = `Updated successfully at ${new Date().toLocaleTimeString()}.`;
+        } catch (error) {
+          message.textContent = `Could not load statistics: ${error.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      }
 
-            document
-              .getElementById("refresh-button")
-              .addEventListener("click", loadStatistics);
+      document
+        .getElementById("refresh-button")
+        .addEventListener("click", loadStatistics);
 
-            loadStatistics();
+      loadStatistics();
     </script>
   </body>
 </html>
